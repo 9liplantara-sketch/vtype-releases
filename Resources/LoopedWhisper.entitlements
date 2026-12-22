@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Required to request microphone access under the hardened runtime. -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+    <!-- Groq and Gemini are reached over HTTPS. -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <!-- First-run lab login returns to this Mac on a loopback port. -->
+    <key>com.apple.security.network.server</key>
+    <true/>
+</dict>
+</plist>

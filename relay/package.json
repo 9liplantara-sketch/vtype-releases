@@ -1,0 +1,11 @@
+{
+  "name": "vtype-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

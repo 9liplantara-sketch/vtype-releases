@@ -1,0 +1,13 @@
+.DS_Store
+/.build
+/build
+/.swiftpm
+node_modules/
+*.xcodeproj
+xcuserdata/
+Resources/AppIcon.icns
+CI_SIGNING_SECRETS.md
+relay/.dev.vars
+relay/.wrangler/
+relay/node_modules/
+relay/dist/

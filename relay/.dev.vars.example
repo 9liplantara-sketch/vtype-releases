@@ -1,0 +1,3 @@
+# 「VType Relay」用の Groq APIキー。値は Git に入れない。
+GROQ_API_KEY=
+LAB_API_BASE=http://127.0.0.1:8790

@@ -1,0 +1,53 @@
+name = "vtype-relay"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+LAB_API_BASE = "http://127.0.0.1:8790"
+
+# Local verification ledger. Production stays on the Neon path until review.
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "BudgetLedgerObject"
+
+[[migrations]]
+tag = "v1-budget-ledger"
+new_sqlite_classes = ["BudgetLedgerObject"]
+
+# Formatting uses Cloudflare Workers AI. Local development calls the remote
+# model and counts against the daily free allocation.
+[ai]
+binding = "AI"
+remote = true
+
+# Production values are applied only after confirmation.
+# wrangler deploy --env production
+# wrangler secret put GROQ_API_KEY --env production
+[env.production]
+name = "vtype-relay"
+
+[env.production.vars]
+LAB_API_BASE = "https://ta-rabo-works.vercel.app"
+
+[[env.production.durable_objects.bindings]]
+name = "BUDGET"
+class_name = "BudgetLedgerObject"
+
+[[env.production.migrations]]
+tag = "v1-budget-ledger"
+new_sqlite_classes = ["BudgetLedgerObject"]
+
+[env.production.ai]
+binding = "AI"
+
+[observability]
+enabled = true
+redact_query_string = true
+
+  [observability.logs]
+  enabled = true
+  invocation_logs = true
+  persist = true
+
+  [observability.traces]
+  enabled = false

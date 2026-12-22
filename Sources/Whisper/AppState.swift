@@ -1,0 +1,117 @@
+import Foundation
+import Combine
+import SwiftUI
+
+/// High-level recording / pipeline status surfaced in the menu bar.
+enum AppStatus: Equatable {
+    case idle
+    case loadingModel(String)
+    case recording
+    case transcribing
+    case rewriting
+    case error(String)
+
+    var menuLabel: String {
+        switch self {
+        case .idle: return "待機中"
+        case .loadingModel(let m): return "\(m) を読み込み中…"
+        case .recording: return "録音中…"
+        case .transcribing: return "文字起こし中…"
+        case .rewriting: return "整形中…"
+        case .error(let e): return "エラー: \(e)"
+        }
+    }
+
+    /// SF Symbol shown as the menu bar icon.
+    var symbolName: String {
+        switch self {
+        case .idle: return "mic"
+        case .loadingModel, .transcribing, .rewriting: return "arrow.triangle.2.circlepath"  // spins while busy
+        case .recording: return "mic.fill"
+        case .error: return "exclamationmark.triangle"
+        }
+    }
+}
+
+/// A user-facing error surfaced in the menu bar (and as a transient status).
+/// Carries a short headline plus an optional recovery hint so the UI can render
+/// something actionable (e.g. "enable it in System Settings").
+struct AppError: Equatable {
+    var message: String
+    var hint: String?
+
+    init(_ message: String, hint: String? = nil) {
+        self.message = message
+        self.hint = hint
+    }
+
+    /// Single line suitable for compact display.
+    var displayText: String {
+        if let hint, !hint.isEmpty { return "\(message) — \(hint)" }
+        return message
+    }
+}
+
+/// Central observable state shared across the app. Lives on the main actor.
+@MainActor
+final class AppState: ObservableObject {
+    @Published var status: AppStatus = .idle
+    @Published var lastTranscript: String = ""
+    /// Non-fatal warning shown in the menu (e.g. rewrite fell back to raw text).
+    @Published var lastWarning: String?
+    /// User-facing error surfaced in the menu bar dropdown. Cleared on the next
+    /// successful action (or automatically after a short delay).
+    @Published var lastError: AppError?
+    /// True when the app captured one or more crash logs on a previous run that
+    /// the user hasn't dismissed yet. Surfaced in the menu bar.
+    @Published var hasPendingCrashLogs: Bool = false
+    /// Unfinished recordings kept for recovery. The menu shows restore only
+    /// while this is above zero.
+    @Published var pendingRecordingCount: Int = 0
+    /// Bytes kept for restore-waiting recordings. Shown so they cannot grow unnoticed.
+    @Published var pendingRecordingBytes: Int64 = 0
+
+    private var errorClearWorkItem: DispatchWorkItem?
+
+    var isRecording: Bool {
+        if case .recording = status { return true }
+        return false
+    }
+
+    var isBusy: Bool {
+        switch status {
+        case .transcribing, .rewriting, .loadingModel: return true
+        default: return false
+        }
+    }
+
+    func setStatus(_ s: AppStatus) {
+        status = s
+    }
+
+    /// Surfaces a user-visible error: sets the menu-bar status, the dropdown
+    /// banner, and (after a delay) auto-clears the banner so it doesn't linger.
+    func setError(_ error: AppError) {
+        lastError = error
+        setStatus(.error(error.message))
+        scheduleErrorClear()
+    }
+
+    func clearError() {
+        errorClearWorkItem?.cancel()
+        errorClearWorkItem = nil
+        lastError = nil
+        if case .error = status { setStatus(.idle) }
+    }
+
+    private func scheduleErrorClear() {
+        errorClearWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.lastError = nil
+            if case .error = self.status { self.setStatus(.idle) }
+        }
+        errorClearWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: work)
+    }
+}

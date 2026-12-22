@@ -1,0 +1,7 @@
+/* Localized bundle name shown by Finder / Applications.
+   The bundle directory on disk stays "LoopedWhisper.app" (PRODUCT_NAME), so the
+   CFBundleDisplayName in Info.plist alone is ignored by Finder. Localized
+   InfoPlist.strings lets Finder display "VType" while keeping the product and
+   binary name LoopedWhisper for code signing, paths, and existing permissions. */
+"CFBundleDisplayName" = "VType";
+"CFBundleName" = "VType";
